@@ -3,7 +3,7 @@
 > **Instrucciones para el agente:** lee este archivo al iniciar. Al terminar tu sesión, actualízalo siguiendo la sección 8 de `AGENTS.md`.
 > No borres historial: tacha (`~~así~~`) lo obsoleto y explica por qué. Sin secretos ni datos personales reales.
 
-**Última actualización:** 2026-10-23 por backend-agent (P6)
+**Última actualización:** 2026-12-16 por frontend-agent (primera interfaz)
 
 ---
 
@@ -23,7 +23,7 @@ Sistema Inteligente de Gestión de Patios Logísticos y Reconocimiento de Carga:
 | Motor de stacking (OR-Tools) | optimizer-agent | Listo (DoD cumplido) | 100 % | 2026-10-22 (P4) | Heurística ETD-aware p95 **2 ms** con 5 000 slots; CP-SAT con poda diversificada + `skip` + warm start + horizonte rodante; benchmark S/M/L vs. FIFO y azar (`EXP-004-stacking-benchmark.md`); cobertura `optimizer` 90,05 % de líneas; `./mvnw verify` verde (88 pruebas) |
 | Predicción de congestión | optimizer-agent | Listo (DoD cumplido) | 100 % | 2026-10-22 (P5) | M/G/c Allen-Cunneen por horizonte + Holt-Winters + GBM propio; híbrido activo por validación temporal; MAE 3,25/3,92/5,24 min (15/30/60) vs. 8,50/9,62/11,56 de la ingenua; cobertura 85–88 % en p10–p90; API `/congestion/forecast` y `/heatmap`; job de 5 min persiste 6 filas; alerta MQTT/STOMP con riesgo ALTO; `EXP-005` |
 | Telemetría de flota en tiempo real | backend-agent | Listo (DoD cumplido) | 100 % | 2026-10-23 (P6) | Ingesta MQTT tolerante a duplicados/desorden/saltos, `vehicle_position` particionada + `vehicle_last_state` + Caffeine; geocercas y 6 tipos de alerta; STOMP `/topic/yards/{yardId}/fleet` (throttle 1 s) y `/alerts`; órdenes de trabajo; track GeoJSON y trazabilidad de contenedor. Carga 50 veh × 1 msg/s × 5 min: **15 000/15 000 sin pérdidas, p95 999,7 ms**. `EXP-006`; Docker/broker real NO MEDIDO (B-001) |
-| Frontend (dashboard, mapa, bitácora) | frontend-agent | Pendiente | 0 % | — | |
+| Frontend (dashboard, mapa, bitácora) | frontend-agent | En progreso | 30 % | 2026-12-16 (primera interfaz) | Primera interfaz implementada: login JWT (`/api/v1/auth/token` dev + token Bearer), menú lateral en español, Inicio con resumen real (`/optimizer/metrics`, `/containers`, `/gates`, `/congestion/forecast`, `/fleet/vehicles`, `/fleet/kpis`, `/visits`, `/review-tasks`) y Contenedores (listado paginado, búsqueda BIC, filtros, detalle + `/containers/{code}/trace`). `build`, `lint` y 5 pruebas Vitest verdes; bundle inicial ~83 kB gzip. Resto de pantallas P7, Playwright y axe pendientes |
 | Simuladores + pruebas e2e + informe final | qa-docs-agent | Pendiente | 0 % | — | |
 
 Estados válidos: `Pendiente` · `En progreso` · `Bloqueado` · `Listo (DoD cumplido)`.
@@ -165,6 +165,14 @@ Estados válidos: `Pendiente` · `En progreso` · `Bloqueado` · `Listo (DoD cum
 - **Pendiente / bloqueos:**
 - **Experimento asociado:** EXP-NNN
 -->
+
+### [2026-12-16] frontend-agent — Primera interfaz (Inicio + Contenedores + Auth)
+- **Hecho:** implementada primera interfaz funcional en `frontend/` con diseño oscuro en español (`es-CR`), menú lateral responsivo (`AppShell`), autenticación contra `POST /api/v1/auth/token` y soporte de token Bearer JWT, pantalla de Inicio con resumen de datos reales del backend, y pantalla de Contenedores con listado paginado, búsqueda por código BIC, filtros (`status`, `clientCode`) y vista de detalle con trazabilidad (`/containers/{code}` y `/containers/{code}/trace`), manejando estados de carga, vacío y error RFC 7807.
+- **Archivos creados/modificados:** `frontend/vite.config.ts` (alias `@`), `frontend/.eslintrc.cjs`, `frontend/.prettierrc`, `frontend/src/vite-env.d.ts`, `frontend/src/types/api.ts`, `frontend/src/utils/format.ts`, `frontend/src/api/client.ts`, `frontend/src/auth/authStore.ts`, `frontend/src/components/ui/{Icons,Primitives}.tsx`, `frontend/src/components/layout/AppShell.tsx`, `frontend/src/pages/{LoginPage,DashboardPage,ContainersPage,ContainerDetailPage}.tsx`, `frontend/src/{App,main}.tsx`, `frontend/src/test/{setup.ts,App.test.tsx}`, `frontend/package-lock.json`, `MEMORY.md`.
+- **Decisiones tomadas (IDs):** ninguna nueva (cliente REST tipado directo sobre `fetch` + TanStack Query + Zustand sobre `/api/v1`).
+- **Pruebas ejecutadas y resultado:** `npm.cmd run test` → **5/5 pruebas Vitest verdes**; `npm.cmd run lint` → **0 advertencias/errores**; `npm.cmd run build` (`tsc -b && vite build`) → **exit 0** (chunks iniciales: `vendor` 53,43 kB + `index.js` 25,00 kB + `index.css` 4,45 kB gzip).
+- **Pendiente / bloqueos:** reconstrucción del contenedor `frontend` en Docker para reflejar los cambios en `localhost:8088` (no ejecutable desde el sandbox); pantallas restantes de P7 (mapa de patio, flota WebSocket, bitácora completa, cola OCR, administración), Playwright y reporte axe.
+- **Experimento asociado:** N/A (entrega incremental de primera interfaz).
 
 ### [2026-11-26] architect — P1 verificación y cierre (EXP-008)
 - **Hecho:** verificación de todos los entregables P1 (estructura, C4 Mermaid, V1/V2, OpenAPI 3.1, JSON Schema edge-ocr, docker-compose, .env.example, Makefile, 4 ADRs, 7 READMEs). Validaciones: `docker compose config --quiet` válido; `openapi-spec-validator` → openapi.yaml VALID; `.\mvnw.cmd compile` → BUILD SUCCESS; `pytest edge-ocr/tests/` → 95/95 pasadas; `ruff` y `black` pasados (tras formatear `edge-ocr/app/infra/publisher.py`). BIC `CSQU3054383` validado correctamente. Seed V2: 6 bloques, 630 slots, 110 contenedores.
@@ -355,7 +363,7 @@ Estados válidos: `Pendiente` · `En progreso` · `Bloqueado` · `Listo (DoD cum
 | B-001 | Docker Desktop está instalado (29.8.2) pero el distro `docker-desktop` está `Stopped` en WSL2. `docker compose config` es válido pero `compose up` no se puede ejecutar. Acción del usuario: abrir Docker Desktop en Windows y activar *Settings → Resources → WSL Integration → Ubuntu* | infra | Alta | 2026-10-22 | usuario / architect |
 | B-002 | ~~No hay JDK en Linux y el `mvn` del PATH es el de Windows (`/mnt/c/Program Files/Apache/maven/...`): `./mvnw verify` no es ejecutable.~~ **Resuelto (2026-10-22, P3):** Temurin 21 en `~/.local/jdk21` y Maven 3.9.9 en `~/.local/apache-maven-3.9.9`; el wrapper `only-script` de `backend/` los usa. Sigue siendo obligatorio exportar `JAVA_HOME` antes de compilar y **no** usar el `mvn` de Windows | backend | ~~Alta~~ Resuelta | 2026-10-22 | backend-agent |
 | ~~B-003 | Node/npm no instalados: `npm run lint/test/build` no ejecutable~~ | frontend | ~~Media~~ | 2026-10-22 | frontend-agent |
-| B-003b | Node v26.13.1 instalado pero dependencias de `frontend/` no instaladas (`node_modules` ausente). `npm run lint/test/build` no ejecutable hasta `npm ci` o `npm install` | frontend | Media | 2026-11-26 | frontend-agent |
+| ~~B-003b | Node v26.13.1 instalado pero dependencias de `frontend/` no instaladas (`node_modules` ausente). `npm run lint/test/build` no ejecutable hasta `npm ci` o `npm install`~~ **Resuelto (2026-12-16):** `npm.cmd install` ejecutado en `frontend/`; `build`, `lint` y `test` en verde | frontend | ~~Media~~ Resuelta | 2026-11-26 | frontend-agent |
 | B-004 | `make` no instalado: los targets del Makefile no se ejecutan; se validan leyendo el archivo | infra | Baja | 2026-10-22 | qa-docs-agent |
 | B-005 | `python3 -m venv` falla (PEP 668 + sin `ensurepip`). Workaround: `python3 -m venv --without-pip` + `get-pip.py` | edge-ocr | Media | 2026-10-22 | vision-agent |
 | B-006 | `sudo` exige password interactiva: nada automatizado puede instalar paquetes del sistema | transversal | Media | 2026-10-22 | usuario |

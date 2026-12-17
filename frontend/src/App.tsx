@@ -1,13 +1,52 @@
-/**
- * Application shell. Screen modules are added in P7.
- */
-export function App(): JSX.Element {
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useAuthStore } from '@/auth/authStore';
+import { AppShell } from '@/components/layout/AppShell';
+import { ContainerDetailPage } from '@/pages/ContainerDetailPage';
+import { ContainersPage } from '@/pages/ContainersPage';
+import { DashboardPage } from '@/pages/DashboardPage';
+import { LoginPage } from '@/pages/LoginPage';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: false,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
+export function AppRoutes() {
+  const session = useAuthStore((state) => state.session);
+
+  if (!session) {
+    return (
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    );
+  }
+
   return (
-    <main className="min-h-screen bg-slate-950 p-8 text-slate-100">
-      <h1 className="text-2xl font-semibold">LogisticaPortuaria CR</h1>
-      <p className="mt-2 text-slate-400">
-        Sistema Inteligente de Gestion de Patios Logisticos — interfaz en construccion (P7).
-      </p>
-    </main>
+    <AppShell>
+      <Routes>
+        <Route path="/" element={<DashboardPage />} />
+        <Route path="/containers" element={<ContainersPage />} />
+        <Route path="/containers/:code" element={<ContainerDetailPage />} />
+        <Route path="/login" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </AppShell>
+  );
+}
+
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </QueryClientProvider>
   );
 }

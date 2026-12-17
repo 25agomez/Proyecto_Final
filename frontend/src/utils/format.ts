@@ -1,4 +1,4 @@
-import type { SlotResponse } from '@/types/api';
+import type { SlotResponse, VisitState } from '@/types/api';
 
 const CR_TIMEZONE = 'America/Costa_Rica';
 
@@ -113,6 +113,51 @@ export const VISIT_STATE_LABELS: Record<string, string> = {
   SALIDA_PUERTA: 'Salida de puerta',
   CANCELADO: 'Cancelado',
 };
+
+export const VISIT_RESULT_META: Record<
+  string,
+  { label: string; tone: 'ok' | 'info' | 'warn' | 'danger' | 'neutral' }
+> = {
+  PENDIENTE: { label: 'Pendiente', tone: 'neutral' },
+  AUTO_APROBADO: { label: 'Aprobado', tone: 'ok' },
+  REQUIERE_REVISION: { label: 'Requiere revisión', tone: 'warn' },
+  RECHAZADO: { label: 'Rechazado', tone: 'danger' },
+};
+
+export const REVIEW_STATUS_META: Record<
+  string,
+  { label: string; tone: 'ok' | 'info' | 'warn' | 'danger' | 'neutral' }
+> = {
+  PENDIENTE: { label: 'Pendiente', tone: 'warn' },
+  APROBADO: { label: 'Aprobado', tone: 'ok' },
+  CORREGIDO: { label: 'Corregido', tone: 'info' },
+  RECHAZADO: { label: 'Rechazado', tone: 'danger' },
+};
+
+export const VISIT_ALLOWED_TRANSITIONS: Record<VisitState, VisitState[]> = {
+  ENTRADA_PUERTA: ['VALIDADO', 'CANCELADO'],
+  VALIDADO: ['ASIGNADO', 'CANCELADO'],
+  ASIGNADO: ['EN_PROCESO', 'CANCELADO'],
+  EN_PROCESO: ['SALIDA_PUERTA', 'CANCELADO'],
+  SALIDA_PUERTA: [],
+  CANCELADO: [],
+};
+
+export function formatDurationSeconds(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined) {
+    return '—';
+  }
+  if (seconds < 60) {
+    return `${seconds} s`;
+  }
+  const mins = Math.floor(seconds / 60);
+  const rem = seconds % 60;
+  return rem === 0 ? `${mins} min` : `${mins} min ${rem} s`;
+}
+
+export function hasAnyRole(userRoles: string[], allowedRoles: readonly string[]): boolean {
+  return userRoles.some((role) => allowedRoles.includes(role));
+}
 
 export interface DecodedJwtClaims {
   sub?: string;

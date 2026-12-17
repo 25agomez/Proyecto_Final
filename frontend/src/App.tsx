@@ -6,6 +6,9 @@ import { ContainerDetailPage } from '@/pages/ContainerDetailPage';
 import { ContainersPage } from '@/pages/ContainersPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { LoginPage } from '@/pages/LoginPage';
+import { ReviewTasksPage } from '@/pages/ReviewTasksPage';
+import { VisitDetailPage } from '@/pages/VisitDetailPage';
+import { VisitsPage } from '@/pages/VisitsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -34,6 +37,9 @@ export function AppRoutes() {
         <Route path="/" element={<DashboardPage />} />
         <Route path="/containers" element={<ContainersPage />} />
         <Route path="/containers/:code" element={<ContainerDetailPage />} />
+        <Route path="/visits" element={<VisitsPage />} />
+        <Route path="/visits/:id" element={<VisitDetailPage />} />
+        <Route path="/reviews" element={<ReviewTasksPage />} />
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

@@ -148,6 +148,27 @@ export interface FleetKpisResponse {
   alertsByType: Record<string, number>;
 }
 
+export type VisitState =
+  | 'ENTRADA_PUERTA'
+  | 'VALIDADO'
+  | 'ASIGNADO'
+  | 'EN_PROCESO'
+  | 'SALIDA_PUERTA'
+  | 'CANCELADO';
+
+export type VisitResult =
+  | 'PENDIENTE'
+  | 'AUTO_APROBADO'
+  | 'REQUIERE_REVISION'
+  | 'RECHAZADO';
+
+export interface VisitTimelineEntry {
+  stage: VisitState | string;
+  at: string;
+  actor: string;
+  detail: Record<string, unknown> | null;
+}
+
 export interface VisitResponse {
   id: string;
   yardId: string;
@@ -156,8 +177,8 @@ export interface VisitResponse {
   plate: string | null;
   containerCode: string | null;
   direction: string;
-  state: string;
-  result: string;
+  state: VisitState | string;
+  result: VisitResult | string;
   reason: string | null;
   enteredAt: string;
   validatedAt: string | null;
@@ -167,7 +188,16 @@ export interface VisitResponse {
   waitSeconds: number | null;
   yardSeconds: number | null;
   serviceSeconds: number | null;
+  timeline?: VisitTimelineEntry[];
 }
+
+export interface TransitionVisitRequest {
+  targetState: VisitState;
+  slotId?: string | undefined;
+  note?: string | undefined;
+}
+
+export type ReviewStatus = 'PENDIENTE' | 'APROBADO' | 'CORREGIDO' | 'RECHAZADO';
 
 export interface ReviewTaskResponse {
   id: string;
@@ -177,8 +207,14 @@ export interface ReviewTaskResponse {
   rawText: string | null;
   normalizedText: string | null;
   reason: string | null;
-  status: string;
+  status: ReviewStatus | string;
   resolvedText: string | null;
   resolvedBy: string | null;
   resolvedAt: string | null;
+}
+
+export interface ResolveReviewRequest {
+  resolution: 'APROBADO' | 'CORREGIDO' | 'RECHAZADO';
+  correctedText?: string | undefined;
+  reason?: string | undefined;
 }

@@ -6,8 +6,11 @@ import type {
   GateResponse,
   PageResponse,
   ProblemDetail,
+  ResolveReviewRequest,
   ReviewTaskResponse,
+  SlotResponse,
   TokenResponse,
+  TransitionVisitRequest,
   VehicleResponse,
   VisitResponse,
   YardMetricsResponse,
@@ -249,9 +252,132 @@ export function fetchVisits(
   size = 5,
   signal?: AbortSignal,
 ): Promise<PageResponse<VisitResponse>> {
-  return apiFetch<PageResponse<VisitResponse>>(`/visits?page=${page}&size=${size}`, { signal });
+  return fetchVisitsFiltered({ page, size }, signal);
+}
+
+export interface ListVisitsParams {
+  state?: string | undefined;
+  result?: string | undefined;
+  plate?: string | undefined;
+  containerCode?: string | undefined;
+  page?: number | undefined;
+  size?: number | undefined;
+}
+
+export function fetchVisitsFiltered(
+  params: ListVisitsParams,
+  signal?: AbortSignal,
+): Promise<PageResponse<VisitResponse>> {
+  const query = new URLSearchParams();
+  if (params.state && params.state.trim().length > 0) {
+    query.set('state', params.state.trim());
+  }
+  if (params.result && params.result.trim().length > 0) {
+    query.set('result', params.result.trim());
+  }
+  if (params.plate && params.plate.trim().length > 0) {
+    query.set('plate', params.plate.trim().toUpperCase());
+  }
+  if (params.containerCode && params.containerCode.trim().length > 0) {
+    query.set('containerCode', params.containerCode.trim().toUpperCase());
+  }
+  query.set('page', String(params.page ?? 0));
+  query.set('size', String(params.size ?? 20));
+  return apiFetch<PageResponse<VisitResponse>>(`/visits?${query.toString()}`, { signal });
+}
+
+export function fetchVisitById(id: string, signal?: AbortSignal): Promise<VisitResponse> {
+  return apiFetch<VisitResponse>(`/visits/${encodeURIComponent(id)}`, { signal });
+}
+
+export function transitionVisit(
+  id: string,
+  request: TransitionVisitRequest,
+): Promise<VisitResponse> {
+  return apiFetch<VisitResponse>(`/visits/${encodeURIComponent(id)}/transitions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request),
+  });
+}
+
+async function fetchAuthenticatedBlob(path: string, accept: string): Promise<Blob> {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const url = `${API_BASE_URL}${normalizedPath}`;
+  const token = tokenGetter();
+  const headers: Record<string, string> = { Accept: accept };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  let response: Response;
+  try {
+    response = await fetch(url, { method: 'GET', headers });
+  } catch {
+    throw new ApiError(
+      0,
+      'Sin conexión con el backend',
+      'No fue posible descargar el archivo desde el servidor.',
+    );
+  }
+  if (!response.ok) {
+    const err = await parseErrorResponse(response);
+    if (response.status === 401) {
+      unauthorizedHandler();
+    }
+    throw err;
+  }
+  return response.blob();
+}
+
+export function downloadVisitReceiptPdf(id: string): Promise<Blob> {
+  return fetchAuthenticatedBlob(`/visits/${encodeURIComponent(id)}/receipt.pdf`, 'application/pdf');
+}
+
+export function exportVisitsCsv(): Promise<Blob> {
+  return fetchAuthenticatedBlob('/visits/export.csv', 'text/csv');
+}
+
+export function fetchYardSlots(
+  params: { yardId?: string | undefined; blockCode?: string | undefined; onlyFree?: boolean | undefined } = {},
+  signal?: AbortSignal,
+): Promise<SlotResponse[]> {
+  const query = new URLSearchParams();
+  if (params.yardId) {
+    query.set('yardId', params.yardId);
+  }
+  if (params.blockCode && params.blockCode.trim().length > 0) {
+    query.set('blockCode', params.blockCode.trim().toUpperCase());
+  }
+  if (params.onlyFree !== undefined) {
+    query.set('onlyFree', String(params.onlyFree));
+  }
+  const suffix = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<SlotResponse[]>(`/yard/slots${suffix}`, { signal });
 }
 
 export function fetchPendingReviewTasks(signal?: AbortSignal): Promise<ReviewTaskResponse[]> {
-  return apiFetch<ReviewTaskResponse[]>('/review-tasks?status=PENDIENTE', { signal });
+  return fetchReviewTasks('PENDIENTE', signal);
+}
+
+export function fetchReviewTasks(
+  status?: string,
+  signal?: AbortSignal,
+): Promise<ReviewTaskResponse[]> {
+  const query = new URLSearchParams();
+  if (status && status.trim().length > 0) {
+    query.set('status', status.trim());
+  }
+  const suffix = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<ReviewTaskResponse[]>(`/review-tasks${suffix}`, { signal });
+}
+
+export function resolveReviewTask(
+  id: string,
+  request: ResolveReviewRequest,
+): Promise<ReviewTaskResponse> {
+  return apiFetch<ReviewTaskResponse>(`/review-tasks/${encodeURIComponent(id)}/resolve`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request),
+  });
 }

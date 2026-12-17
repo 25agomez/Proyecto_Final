@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/auth/authStore';
 import {
+  CheckSquareIcon,
+  ClipboardListIcon,
   CloseIcon,
   ContainerIcon,
   HomeIcon,
@@ -33,6 +35,18 @@ const NAV_ITEMS: NavItem[] = [
     description: 'Listado, búsqueda y detalle',
     icon: ContainerIcon,
   },
+  {
+    to: '/visits',
+    label: 'Bitácora',
+    description: 'Visitas y transiciones',
+    icon: ClipboardListIcon,
+  },
+  {
+    to: '/reviews',
+    label: 'Revisiones',
+    description: 'Cola de revisión manual',
+    icon: CheckSquareIcon,
+  },
 ];
 
 function formatRoles(roles: string[]): string {
@@ -50,7 +64,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const currentPageTitle = location.pathname.startsWith('/containers')
     ? 'Contenedores'
-    : 'Inicio';
+    : location.pathname.startsWith('/visits')
+      ? 'Bitácora digital'
+      : location.pathname.startsWith('/reviews')
+        ? 'Revisiones manuales'
+        : 'Inicio';
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between bg-surface text-slate-100">

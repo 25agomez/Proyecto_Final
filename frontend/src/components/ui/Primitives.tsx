@@ -144,3 +144,68 @@ export function ErrorState({
     </div>
   );
 }
+
+export function ConfirmModal({
+  open,
+  title,
+  description,
+  confirmLabel = 'Confirmar',
+  cancelLabel = 'Cancelar',
+  tone = 'danger',
+  isBusy = false,
+  onConfirm,
+  onCancel,
+}: {
+  open: boolean;
+  title: string;
+  description: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  tone?: 'danger' | 'primary';
+  isBusy?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  if (!open) {
+    return null;
+  }
+
+  const confirmClasses =
+    tone === 'danger'
+      ? 'bg-red-600 hover:bg-red-500 text-white'
+      : 'bg-blue-600 hover:bg-blue-500 text-white';
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-modal-title"
+    >
+      <div className="w-full max-w-md rounded-xl border border-surface-border bg-surface p-5 shadow-2xl">
+        <h3 id="confirm-modal-title" className="text-base font-semibold text-slate-100">
+          {title}
+        </h3>
+        <p className="mt-2 text-sm text-slate-300">{description}</p>
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={onCancel}
+            className="rounded-lg border border-surface-border bg-surface-muted px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700 disabled:opacity-50"
+          >
+            {cancelLabel}
+          </button>
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={onConfirm}
+            className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition disabled:opacity-60 ${confirmClasses}`}
+          >
+            {isBusy ? 'Procesando...' : confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
